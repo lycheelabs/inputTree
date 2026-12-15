@@ -25,9 +25,16 @@ namespace LycheeLabs.InputTree {
         public MouseButton DragButton;
 
         public void Activate(bool logging) {
+            Apply(RaycastTarget, RaycastNode, MouseWorldPosition, DragButton, logging);
+        }
+
+        /// <summary>
+        /// Update drag-over state immediately, for callers that need the current drop target before queued events run.
+        /// </summary>
+        internal static void Apply(MouseTarget raycastTarget, InterfaceNode raycastNode, Vector3 mouseWorldPos, MouseButton button, bool logging) {
             // Build hierarchy from the raycast data passed to the event
             // The hierarchy filters to only DragOverTarget instances and updates Interface.DraggedOverTarget
-            hierarchy.Build(RaycastTarget, RaycastNode, MouseWorldPosition, DragButton);
+            hierarchy.Build(raycastTarget, raycastNode, mouseWorldPos, button);
             
             // ApplyDiff needs DragParams for the callbacks - build it from current global state
             var dragParams = new DragParams(
@@ -35,7 +42,7 @@ namespace LycheeLabs.InputTree {
                 Interface.DraggedOverTarget,
                 Vector2.zero,  // Not used by DragOver callbacks
                 Interface.RawMouseScreenPosition,
-                DragButton
+                button
             );
             
             hierarchy.ApplyDiff(logging, dragParams);

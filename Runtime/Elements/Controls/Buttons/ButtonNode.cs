@@ -61,6 +61,7 @@ namespace LycheeLabs.InputTree.Elements {
             IsHighlighted = false;
             IsHeld = false;
             OnDehighlight();
+            TryGetEffect?.MouseOut();
         }
 
         protected virtual void OnUpdate() { }

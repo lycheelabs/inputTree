@@ -4,7 +4,8 @@ namespace LycheeLabs.InputTree.Elements {
 
     public abstract class ButtonEffect : MonoBehaviour {
 
-        public abstract void MouseOver (); 
+        public abstract void MouseOver ();
+        public virtual void MouseOut () { } 
         public virtual bool MouseButtonIsPermitted (MouseButton clickButton) => clickButton == MouseButton.Left;
         public abstract void Activate(MouseButton clickButton);
         public virtual bool TryUnclick(MouseButton clickButton) => true;

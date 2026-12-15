@@ -27,12 +27,14 @@
 
         /// <summary>
         /// Called when the drag is completed (mouse released or second click in pickup mode).
+        /// DraggingOver is null when released over no drop target; check dragParams.IsOutsideDropTarget.
         /// </summary>
         /// <param name="dragParams">Final drag state including what the target was dropped over.</param>
         void ApplyMouseDrag(DragParams dragParams);
 
         /// <summary>
-        /// Called when the drag is cancelled (by clicking a different mouse button, or if GetDragMode returns Disabled).
+        /// Called when the drag is cancelled explicitly (by clicking a different mouse button, by a click, by Interface.CancelDrag, or if GetDragMode returns Disabled).
+        /// Releasing with no drop target does not cancel; it calls ApplyMouseDrag.
         /// </summary>
         void CancelMouseDrag();
 

@@ -471,25 +471,19 @@ namespace LycheeLabs.InputTree {
             // Pickup mode: complete on second click of same button
             if (activePress.pressIsDrag && activePress.isPickUpDrag) {
                 if (buttonDownThisEvent && buttonDownEventButton == activePress.button && activePress.pressStartFrame != clock.FrameCount) {
-                    // Build params after hierarchy has processed to get current DraggedOverTarget
+                    // The queued drag-over update hasn't run yet, so resolve the drop target under the cursor now
+                    DragOverHierarchyEvent.Apply(lastRaycastTarget, lastRaycastNode, lastRaycastWorldPos, activePress.button, false);
                     var dragParams = BuildCurrentDragParams();
 
-                    // Cancel drag if no valid drop target, otherwise complete
-                    if (dragParams.DraggingOver == null) {
-                        QueueDragCancelEvent();
+                    // Complete even with no drop target; the target decides what a drop on nothing means
+                    var multiPlaceTarget = Interface.DraggedTarget as MultiPlaceDragTarget;
+                    var isMultiPlace = multiPlaceTarget != null && multiPlaceTarget.AllowMultiPlace(dragParams);
+                    QueueDragCompleteEvent(dragParams, isMultiPlace);
+                    if (!isMultiPlace) {
                         ClearDragOverState();
                         activePress.Clear();
-                    } else {
-                        // Check if multi-place should keep the drag alive after placement
-                        var multiPlaceTarget = Interface.DraggedTarget as MultiPlaceDragTarget;
-                        var isMultiPlace = multiPlaceTarget != null && multiPlaceTarget.AllowMultiPlace(dragParams);
-                        QueueDragCompleteEvent(dragParams, isMultiPlace);
-                        if (!isMultiPlace) {
-                            ClearDragOverState();
-                            activePress.Clear();
-                        }
-                        // else: press and drag-over state are kept active for the next placement
                     }
+                    // else: press and drag-over state are kept active for the next placement
                     return;
                 }
             }
@@ -509,12 +503,8 @@ namespace LycheeLabs.InputTree {
                     // Build params after hierarchy has processed to get current DraggedOverTarget
                     var dragParams = BuildCurrentDragParams();
                     
-                    // Cancel drag if no valid drop target, otherwise complete
-                    if (dragParams.DraggingOver == null) {
-                        QueueDragCancelEvent();
-                    } else {
-                        QueueDragCompleteEvent(dragParams);
-                    }
+                    // Complete even with no drop target; the target decides what a drop on nothing means
+                    QueueDragCompleteEvent(dragParams);
                     ClearDragOverState();
                 }
 

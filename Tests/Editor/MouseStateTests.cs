@@ -106,6 +106,38 @@ namespace Input {
         }
 
         [Test]
+        public void Drag_ReleaseOverNoTarget_CompletesWithNullDraggingOver() {
+            a.DragMode = MouseDragMode.DragOnly;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+
+            harness.Raycaster.Target = null;
+            harness.Move(new Vector2(50, 0));
+            harness.Release(MouseButton.Left);
+
+            Assert.AreEqual(1, a.CountOf("dragDrop"));
+            Assert.AreEqual(0, a.CountOf("dragCancel"));
+            Assert.IsNull(a.LastDropParams.DraggingOver);
+            Assert.IsNull(Interface.DraggedTarget);
+        }
+
+        [Test]
+        public void Pickup_ClickOverNoTarget_CompletesWithNullDraggingOver() {
+            a.DragMode = MouseDragMode.DragOrPickUp;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+            harness.Release(MouseButton.Left);
+
+            harness.AdvanceTime(0.1f);
+            harness.Raycaster.Target = null;
+            harness.Press(MouseButton.Left);
+
+            Assert.AreEqual(1, a.CountOf("dragDrop"));
+            Assert.AreEqual(0, a.CountOf("dragCancel"));
+            Assert.IsNull(a.LastDropParams.DraggingOver);
+        }
+
+        [Test]
         public void Drag_CancelledByOppositeButton() {
             a.DragMode = MouseDragMode.DragOnly;
             harness.Raycaster.Target = a;
@@ -212,6 +244,126 @@ namespace Input {
             harness.Step();
 
             Assert.AreEqual(1, a.CountOf("click"));
+        }
+
+        [Test]
+        public void Click_ReleaseOnDifferentTarget_DoesNotClick() {
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+
+            harness.Raycaster.Target = b;
+            harness.Release(MouseButton.Left);
+
+            Assert.AreEqual(0, a.CountOf("click"));
+            Assert.AreEqual(0, b.CountOf("click"));
+        }
+
+        [Test]
+        public void Click_PressOnNothing_FiresNoEvents() {
+            harness.Raycaster.Target = null;
+
+            harness.Press(MouseButton.Left);
+            harness.Release(MouseButton.Left);
+
+            Assert.AreEqual(0, harness.Log.Count);
+        }
+
+        [Test]
+        public void Hover_LeavingAllTargets_EndsHover() {
+            harness.Raycaster.Target = a;
+            harness.Move(Vector2.zero);
+
+            harness.Raycaster.Target = null;
+            harness.Move(Vector2.one);
+
+            Assert.AreEqual(1, a.CountOf("hoverEnd"));
+            Assert.IsNull(Interface.HighlightedTarget);
+        }
+
+        [Test]
+        public void Drag_ReleaseOverTarget_EndsDraggedOver() {
+            a.DragMode = MouseDragMode.DragOnly;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+
+            harness.Raycaster.Target = b;
+            harness.Move(new Vector2(50, 0));
+            harness.Release(MouseButton.Left);
+
+            Assert.AreEqual(1, b.CountOf("overEnd"));
+            Assert.IsNull(Interface.DraggedOverTarget);
+        }
+
+        [Test]
+        public void Pickup_PickUpOnly_MoveDoesNotDrop() {
+            a.DragMode = MouseDragMode.PickUpOnly;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+            harness.Release(MouseButton.Left);
+
+            harness.Move(new Vector2(50, 0));
+
+            Assert.AreEqual(0, a.CountOf("dragDrop"));
+            Assert.AreSame(a, Interface.DraggedTarget);
+        }
+
+        [Test]
+        public void Pickup_PickUpOnly_PlaceOnOtherTarget_ReportsDraggingOver() {
+            a.DragMode = MouseDragMode.PickUpOnly;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+            harness.Release(MouseButton.Left);
+
+            harness.AdvanceTime(0.1f);
+            harness.Raycaster.Target = b;
+            harness.Move(new Vector2(50, 0));
+            harness.Press(MouseButton.Left);
+
+            Assert.AreEqual(1, b.CountOf("over.first"));
+            Assert.AreEqual(1, a.CountOf("dragDrop"));
+            Assert.AreSame(b, a.LastDropParams.DraggingOver);
+            Assert.IsNull(Interface.DraggedTarget);
+        }
+
+        [Test]
+        public void Pickup_PickUpOnly_RawCancel_CancelsPickup() {
+            a.DragMode = MouseDragMode.PickUpOnly;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+            harness.Release(MouseButton.Left);
+
+            harness.Cancel();
+
+            Assert.AreEqual(1, a.CountOf("dragCancel"));
+            Assert.AreEqual(0, a.CountOf("dragDrop"));
+            Assert.IsNull(Interface.DraggedTarget);
+        }
+
+        [Test]
+        public void Pickup_PickUpOnly_OppositeButtonCancelsPickup() {
+            a.DragMode = MouseDragMode.PickUpOnly;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+            harness.Release(MouseButton.Left);
+
+            harness.Press(MouseButton.Right);
+
+            Assert.AreEqual(1, a.CountOf("dragCancel"));
+            Assert.AreEqual(0, a.CountOf("dragDrop"));
+            Assert.IsNull(Interface.DraggedTarget);
+        }
+
+        [Test]
+        public void Pickup_DragOrPickUp_LongPressIsDragNotPickup() {
+            a.DragMode = MouseDragMode.DragOrPickUp;
+            harness.Raycaster.Target = a;
+            harness.Press(MouseButton.Left);
+
+            harness.AdvanceTime(MousePress.MAX_CLICK_DURATION + 0.1f);
+            harness.Release(MouseButton.Left);
+
+            Assert.AreEqual(1, a.CountOf("dragDrop"));
+            Assert.IsNull(Interface.DraggedTarget);
         }
     }
 
